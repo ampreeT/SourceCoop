@@ -95,10 +95,8 @@ public void OnMapStart()
 		firstLoad = false;
 		MapParser.BuildMaps();
 	}
-	if (!SC_IsCurrentMapCoop())
-	{
-		szSkipTo = "";
-	}
+	szSkipTo = "";
+	bAutoVoteSkip = false;
 }
 
 public void SC_OnCoopMapConfigLoaded(KeyValues kv, CoopConfigLocation location)
