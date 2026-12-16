@@ -116,7 +116,7 @@
 		{
 			"origin"	"8560 3304 6904"
 			"angles"	"0 240 0"
-			"triggerid"	"2908543"
+			"triggerid"	"2926376"
 			"output"	"OnStartTouch"
 		}
 		"puzzle1"
@@ -125,11 +125,11 @@
 			"angles"	"0 225 0"
 			"touchid"	"forcefield_trigger_elevator1"
 		}
-		"puzzle2"
-		{
-			"touchid"	"3929216"
-			"angles"	"0 327 0"
-		}
+		//"puzzle2"
+		//{
+		//	"touchid"	"3929216"
+		//	"angles"	"0 327 0"
+		//}
 		"puzzle3"
 		{
 			"origin"	"7508 3237 6535"
