@@ -95,7 +95,7 @@
 			"followid" 	"agrunt_elevator_prop"
 			"origin"	"0 0 -50"
 			"angles"	"0 -90 0"
-			"triggerid"	"3483674"
+			"triggerid"	"agrun_elevator_button"
 			"output"	"OnPressed"
 			"bringall" 	"1"
 		}
@@ -103,15 +103,15 @@
 		{
 			"origin"	"3072 4488 -1689"
 			"angles"	"0 270 0"
-			"triggerid"	"4162581"
+			"triggerid"	"4188077"
 			"output"	"OnPressed"
 		}
 		"second elevator"
 		{
-			"followid" 	"4744958"
+			"followid" 	"village_elevator"
 			"origin"	"0 0 -50"
 			"angles"	"0 -90 0"
-			"triggerid"	"4744955"
+			"triggerid"	"village_elevator_button"
 			"output"	"OnPressed"
 			"bringall" 	"1"
 		}
