@@ -74,7 +74,7 @@
 		{
 			"origin"	"10328 -2424 -984"
 			"angles"	"0 -90 0"
-			"triggerid"	"5592044"
+			"triggerid"	"5601071"
 			"output"	"OnTrigger"
 			"bringall"	"1"
 		}
@@ -89,7 +89,7 @@
 		{
 			"origin"	"12479 259 -2127"
 			"angles"	"0 -55 0"
-			"triggerid"	"3059220"
+			"triggerid"	"3068247"
 			"output"	"OnTrigger"
 		}
 		"puzzle 2"
@@ -128,14 +128,14 @@
 			"output"	"OnBreak"
 			"bringall"	"1"
 		}
-		"gonarch second chase end"
-		{
-			"origin"	"1183 -1717 -1867"
-			"angles"	"0 -45 0"
-			"triggerid"	"2311176"
-			"output"	"OnTrigger"
-			"bringall"	"1"
-		}
+		//"gonarch second chase end"
+		//{
+		//	"origin"	"1183 -1717 -1867"
+		//	"angles"	"0 -45 0"
+		//	"triggerid"	"2311176"
+		//	"output"	"OnTrigger"
+		//	"bringall"	"1"
+		//}
 		"gonarch fight up"
 		{
 			"origin"	"1363 -3141 -1867"

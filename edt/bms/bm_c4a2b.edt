@@ -87,14 +87,14 @@
 		{
 			"origin"	"1752 -1890 1594"
 			"angles"	"0 -45 0"
-			"triggerid"	"3213876"
+			"triggerid"	"3190576"
 			"output"	"OnTrigger"
 		}
 		"gonarch fight"
 		{
 			"origin"	"-521 -1753 1408"
 			"angles"	"0 -153 0"
-			"triggerid"	"3024008"
+			"triggerid"	"3142468"
 			"output"	"OnTrigger"
 			"bringall"	"1"
 		}
@@ -133,7 +133,7 @@
 		{
 			"origin"	"-313 -5041 1398"
 			"angles"	"0 45 0"
-			"triggerid"	"3231904"
+			"triggerid"	"3350364"
 			"output"	"OnTrigger"
 		}
 	}
