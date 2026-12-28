@@ -33,13 +33,13 @@ __If you are a server operator who is looking to host your own cooperative serve
 ### 🔨 Server Installation Methods
 
 <details>
-<summary><b>Option 1: Installation by SourceCoop Launcher</b></summary>
+<summary><b>Option 1: Installation by SCLauncher</b></summary>
 <br>
 
-The SourceCoop Launcher provides an automated way to set up your cooperative server. It simplifies the installation process by handling the necessary files and configurations.
+The SCLauncher GUI is the easiest way to set up your cooperative server. It simplifies the installation process by handling the necessary files and configurations.
 
 - Download the latest release of the [SCLauncher](https://github.com/Alienmario/SCLauncher/releases/).
-- Run the executable to proceed with the automated server setup.
+- Run the executable, setup Black Mesa profile with the cooperative prefab and install the server.
 - Once the launcher completes its process, ensure you have [forwarded the server ports](#port-forwarding) to allow players to join.
 
 </details>
