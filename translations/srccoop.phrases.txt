@@ -5,6 +5,7 @@
 	  {pri} - primary color - for general text, default
 	  {sec} - secondary color - used for the SRCCOOP tag
 	  {ter} - tertiary color - for highlights
+	  {err} - error color - for errors and warnings
 	*/
 
 	"welcome"
@@ -23,6 +24,15 @@
 		"ru"			"Начался кооператив на уровне {1}"
 		"zho"			"合作模式地圖 {1} 已開始。"
 		"ua"			"Кооперативний рівень {1} почався"
+	}
+
+	"map config errors"
+	{
+		"#format"		"{1:s},{2:d}" // map name, error count
+		"en"			"{err}Map configuration {sec}{1}.edt{err} loaded with {2} error(s)!"
+		"ru"			"{err}Конфигурация карты {sec}{1}.edt{err} загружена с ошибками ({2})!"
+		"zho"			"{err}地圖設定 {sec}{1}.edt{err} 載入時發生 {2} 個錯誤！"
+		"ua"			"{err}Конфігурація карти {sec}{1}.edt{err} завантажена з помилками ({2})!"
 	}
 
 	"changing map"

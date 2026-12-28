@@ -12,6 +12,7 @@
 #define SRCCOOP_CHAT_COLOR_PRI "\x07e69c12"
 #define SRCCOOP_CHAT_COLOR_SEC "\x07eb6f28"
 #define SRCCOOP_CHAT_COLOR_TER "\x07e8b454"
+#define SRCCOOP_CHAT_COLOR_ERR "\x07e83b3b"
 #define SRCCOOP_CHAT_TAG		SRCCOOP_CHAT_COLOR_SEC..."[SRCCOOP]"...SRCCOOP_CHAT_COLOR_PRI..." "
 #define SRCCOOP_CONSOLE_TAG "[SRCCOOP] "
 
@@ -187,11 +188,22 @@ stock void MsgSrv(const char[] msg, any ...)
 	PrintToServer("%s%s", SRCCOOP_CONSOLE_TAG, formatMsg);
 }
 
+stock void LogErrorMsg(const char[] msg, any ...)
+{
+	int len = strlen(msg) + 255;
+	char[] formatMsg = new char[len];
+	SetGlobalTransTarget(LANG_SERVER);
+	VFormat(formatMsg, len, msg, 2);
+	PurgeMsgColors(formatMsg, len);
+	LogError("%s", formatMsg);
+}
+
 stock void ReplaceMsgColors(char[] msg, int maxLen)
 {
 	ReplaceString(msg, maxLen, "{pri}", SRCCOOP_CHAT_COLOR_PRI, false);
 	ReplaceString(msg, maxLen, "{sec}", SRCCOOP_CHAT_COLOR_SEC, false);
 	ReplaceString(msg, maxLen, "{ter}", SRCCOOP_CHAT_COLOR_TER, false);
+	ReplaceString(msg, maxLen, "{err}", SRCCOOP_CHAT_COLOR_ERR, false);
 }
 
 stock void PurgeMsgColors(char[] msg, int maxLen)
@@ -199,4 +211,5 @@ stock void PurgeMsgColors(char[] msg, int maxLen)
 	ReplaceString(msg, maxLen, "{pri}", "", false);
 	ReplaceString(msg, maxLen, "{sec}", "", false);
 	ReplaceString(msg, maxLen, "{ter}", "", false);
+	ReplaceString(msg, maxLen, "{err}", "", false);
 }
