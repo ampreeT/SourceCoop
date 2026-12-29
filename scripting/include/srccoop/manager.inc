@@ -164,6 +164,12 @@ methodmap CoopManager
 		Call_PushCell(data.m_mapConfigLoc);
 		Call_Finish();
 		delete data.kv;
+
+		int iErrorCount = CoopManager.GetMapConfigErrorCount();
+		if (iErrorCount)
+		{
+			LogErrorMsg("%t", "map config errors", g_szMapName, iErrorCount);
+		}
 	}
 
 	public static void SetIntroTimeOnHud(const int iSecondsToWait)
@@ -493,6 +499,11 @@ methodmap CoopManager
 		return data.m_bIsCoopMap;
 	}
 
+	public static int GetMapConfigErrorCount()
+	{
+		return g_pLevelLump.GetErrorTracker().GetErrorCount() + CCoopSpawnSystem.GetErrorTracker().GetErrorCount();
+	}
+
 	public static KeyValues LoadMapConfig(const char[] szMapName, CoopConfigLocation &src)
 	{
 		char szConfigPath[PLATFORM_MAX_PATH];
@@ -598,6 +609,12 @@ public Action Timer_DecrementUntilMapStart(Handle hTimer)
 	if (data.m_iSecondsToStart < 0)
 	{
 		MsgSrv("%t", "map start", g_szMapName);
+
+		int iErrorCount = CoopManager.GetMapConfigErrorCount();
+		if (iErrorCount)
+		{
+			MsgAllNoSrv("%t", "map config errors", g_szMapName, iErrorCount);
+		}
 
 		data.m_bStarted = true;
 		data.m_flStartTime = GetGameTime();

@@ -446,6 +446,7 @@ enum struct CGlobalLevelLump
 	COutputHookList m_pOutputHookList;
 	IntroType m_iIntroType;
 	StringMap m_EdtDefinesMap;
+	MapConfigErrorTracker m_ErrorTracker;
 	
 	void Initialize()
 	{
@@ -465,6 +466,12 @@ enum struct CGlobalLevelLump
 		this.m_pOutputHookList.Clear();
 		this.m_iIntroType = INTRO_NONE;
 		this.m_EdtDefinesMap.Clear();
+		this.m_ErrorTracker.Clear();
+	}
+
+	MapConfigErrorTracker GetErrorTracker()
+	{
+		return this.m_ErrorTracker;
 	}
 	
 	void ParseMapEntities(const char szMapEntities[ENTITYSTRING_LENGTH])
@@ -607,7 +614,7 @@ enum struct CGlobalLevelLump
 							{
 								this.m_iIntroType = INTRO_FREEZE;
 							}
-							else LogError("Unknown intro_type \"%s\"", szIntroType);
+							else this.m_ErrorTracker.Log("Unknown intro_type \"%s\"", szIntroType);
 						}
 					}
 					else // subsections
@@ -796,33 +803,35 @@ enum struct CGlobalLevelLump
 							kv.GetString(NULL_STRING, cmd.m_szValue, sizeof(cmd.m_szValue));
 							
 							int contextFlags[3]; // increase this when adding more flags
-							ExtractContextFlags(cmd.m_szValue, sizeof(cmd.m_szValue), contextFlags, sizeof(contextFlags));
-							
-							if (FindCharInArray(contextFlags, sizeof(contextFlags), 'H', false) != -1)
+							if (ExtractContextFlags(cmd.m_szValue, sizeof(cmd.m_szValue), contextFlags, sizeof(contextFlags), this.m_ErrorTracker))
 							{
-								// [H]ide convar (unavailable to console unless using sm_cvar)
-								LogDebug("Hiding convar: \"%s\"", szKey);
-								cmd.m_iFlagsAdd |= FCVAR_DEVELOPMENTONLY;
+								if (FindCharInArray(contextFlags, sizeof(contextFlags), 'H', false) != -1)
+								{
+									// [H]ide convar (unavailable to console unless using sm_cvar)
+									LogDebug("Hiding convar: \"%s\"", szKey);
+									cmd.m_iFlagsAdd |= FCVAR_DEVELOPMENTONLY;
+								}
+								if (FindCharInArray(contextFlags, sizeof(contextFlags), 'L', false) != -1)
+								{
+									// [L]ate convars are set after OnConfigsExecuted
+									cmd.m_bLate = true;
+								}
+								if (FindCharInArray(contextFlags, sizeof(contextFlags), 'F', false) != -1)
+								{
+									// [F]orced convar value
+									LogDebug("Preventing convar changes: \"%s\"", szKey);
+									cmd.m_bHooked = true;
+								}
 							}
 							cmd.m_pConvar.Flags |= cmd.m_iFlagsAdd;
-							
-							if (FindCharInArray(contextFlags, sizeof(contextFlags), 'L', false) != -1)
-							{
-								// [L]ate convars are set after OnConfigsExecuted
-								cmd.m_bLate = true;
-							}
-							else
+							if (!cmd.m_bLate)
 							{
 								LogDebug("Setting convar: [\"%s\" = \"%s\"]", szKey, cmd.m_szValue);
 								cmd.m_pConvar.SetString(cmd.m_szValue);
 							}
-
-							if (FindCharInArray(contextFlags, sizeof(contextFlags), 'F', false) != -1)
+							if (cmd.m_bHooked)
 							{
-								// [F]orced convar value
-								LogDebug("Preventing convar changes: \"%s\"", szKey);
 								cmd.m_pConvar.AddChangeHook(Hook_ForceConvarValue);
-								cmd.m_bHooked = true;
 							}
 							this.m_pServerCvarList.PushArray(cmd);
 						}
@@ -854,7 +863,7 @@ enum struct CGlobalLevelLump
 						kv.GetString(NULL_STRING, cmd.m_szValue, sizeof(cmd.m_szValue));
 						
 						int contextFlags[1]; // increase this when adding more flags
-						if (ExtractContextFlags(cmd.m_szValue, sizeof(cmd.m_szValue), contextFlags, sizeof(contextFlags)))
+						if (ExtractContextFlags(cmd.m_szValue, sizeof(cmd.m_szValue), contextFlags, sizeof(contextFlags), this.m_ErrorTracker))
 						{
 							if (FindCharInArray(contextFlags, sizeof(contextFlags), 'S', false) != -1)
 							{
@@ -942,7 +951,8 @@ enum struct CGlobalLevelLump
 					bool modify = IsModifySynonym(szAction);
 					if (!add && !remove && !modify)
 					{
-						ThrowError("Unknown entity action \"%s\", expected one of add | remove | modify", szAction);
+						this.m_ErrorTracker.Log("Unknown entity action \"%s\", expected one of add | remove | modify", szAction);
+						continue;
 					}
 					
 					if (add)
@@ -1037,7 +1047,8 @@ enum struct CGlobalLevelLump
 		bool flags = strcmp(szModifyType, "flags", false) == 0;
 		if (!add && !remove && !set && !replace && !functions && !outputs && !flags)
 		{
-			ThrowError("Unknown entity modify action \"%s\", expected one of add | remove | set | replace | functions | outputs | flags", szModifyType);
+			this.m_ErrorTracker.Log("Unknown entity modify action \"%s\", expected one of add | remove | set | replace | functions | outputs | flags", szModifyType);
+			return;
 		}
 		
 		if (kv.GotoFirstSubKey(false))
@@ -1125,7 +1136,7 @@ enum struct CGlobalLevelLump
 					CEntityListLump pTargetEvaluatedList = this.EvaluateEntityList(kv);
 					if (!pTargetEvaluatedList.Length)
 					{
-						ThrowError("Found 0 entities for copy model matching (expected 1+)");
+						this.m_ErrorTracker.Log("Found 0 entities for copy model matching (expected 1+)");
 					}
 
 					CEntityKeyLump pModelKey, pOriginKey;
@@ -1146,7 +1157,11 @@ enum struct CGlobalLevelLump
 							}
 							break;
 						}
-						else ThrowError("Target entity for copy_model has no model property");
+						else
+						{
+							this.m_ErrorTracker.Log("Target entity for copy_model has no model property");
+							break;
+						}
 					}
 					pTargetEvaluatedList.Close();
 				}
@@ -1167,7 +1182,11 @@ enum struct CGlobalLevelLump
 						SubtractVectors(vecOrigin, vecSize, vecFrom);
 						AddVectors(vecOrigin, vecSize, vecTo);
 					}
-					else ThrowError("Function set_model requires parameters 'from' + 'to' OR 'origin' + 'size'");
+					else
+					{
+						this.m_ErrorTracker.Log("Function set_model requires parameters 'from' + 'to' OR 'origin' + 'size'");
+						return;
+					}
 					
 					CEntityKeyLump pModelKey;
 					pModelKey.m_szKey = "model";
@@ -1185,7 +1204,7 @@ enum struct CGlobalLevelLump
 			
 			if (!bFound)
 			{
-				ThrowError("Unknown function \"%s\"", szFunction);
+				this.m_ErrorTracker.Log("Unknown function \"%s\"", szFunction);
 			}
 		}
 	}
@@ -1208,7 +1227,8 @@ enum struct CGlobalLevelLump
 						bool remove = IsRemoveSynonym(szAction) || IsDisableSynonym(szAction);
 						if (!add && !remove)
 						{
-							ThrowError("Flags block \"%s\" contains unknown action \"%s\", expected one of add | remove", szFlagName, szAction);
+							this.m_ErrorTracker.Log("Flags block \"%s\" contains unknown action \"%s\", expected one of add | remove", szFlagName, szAction);
+							continue;
 						}
 						
 						int iActionValue = kv.GetNum(NULL_STRING);
@@ -1273,9 +1293,21 @@ enum struct CGlobalLevelLump
 			this.ParseOutputKeys(kv, pOutputLump, pOutputProp.m_szKey, sizeof(pOutputProp.m_szKey),
 				bFoundOutput, bFoundTarget, bFoundInput, bFoundParameter, bFoundDelay, bFoundTTF);
 
-			if (!bFoundOutput) ThrowError("Cannot add output - missing entry for \"output\"");
-			if (!bFoundTarget) ThrowError("Cannot add output - missing entry for \"target\"");
-			if (!bFoundInput) ThrowError("Cannot add output - missing entry for \"input\"");
+			if (!bFoundOutput)
+			{
+				this.m_ErrorTracker.Log("Cannot add output - missing entry for \"output\"");
+				return;
+			}
+			if (!bFoundTarget)
+			{
+				this.m_ErrorTracker.Log("Cannot add output - missing entry for \"target\"");
+				return;
+			}
+			if (!bFoundInput)
+			{
+				this.m_ErrorTracker.Log("Cannot add output - missing entry for \"input\"");
+				return;
+			}
 			if (!bFoundTTF) pOutputLump.m_iTimesToFire = 1;
 			
 			pOutputLump.SaveToEntityKeyLump(pOutputProp);
@@ -1292,7 +1324,8 @@ enum struct CGlobalLevelLump
 		bool remove = IsRemoveSynonym(szAction);
 		if (!modify && !remove)
 		{
-			ThrowError("Unknown outputs action \"%s\", expected one of add | remove | modify", szAction);
+			this.m_ErrorTracker.Log("Unknown outputs action \"%s\", expected one of add | remove | modify", szAction);
+			return;
 		}
 		
 		CEntityOutputLump pMatchOutputLump;

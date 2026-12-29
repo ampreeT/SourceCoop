@@ -34,6 +34,32 @@ if(StrEqual(%1, "#if", false))\
 	}\
 }
 
+/**
+ * Tracks and logs configuration errors encountered while parsing map configs.
+ */
+enum struct MapConfigErrorTracker
+{
+	int m_iErrorCount;
+
+	void Clear()
+	{
+		this.m_iErrorCount = 0;
+	}
+
+	int GetErrorCount()
+	{
+		return this.m_iErrorCount;
+	}
+
+	void Log(const char[] szFormat, any ...)
+	{
+		this.m_iErrorCount++;
+		char szBuffer[MAX_FORMAT];
+		VFormat(szBuffer, sizeof(szBuffer), szFormat, 3);
+		LogError("[%s.edt] %s", g_szMapName, szBuffer);
+	}
+}
+
 #include <srccoop/checkpoint>
 #include <srccoop/levellump>
 
@@ -151,7 +177,7 @@ bool TestCondition(const char szCondition[MAX_KEY], const char szValue[MAX_VALUE
  * 
  * @return              Number of flags extracted
  */
-int ExtractContextFlags(char[] szInput, int maxLength, int[] flags, int maxFlags)
+int ExtractContextFlags(char[] szInput, int maxLength, int[] flags, int maxFlags, MapConfigErrorTracker pErrorTracker)
 {
 	if (szInput[0] == '~')
 	{
@@ -162,24 +188,31 @@ int ExtractContextFlags(char[] szInput, int maxLength, int[] flags, int maxFlags
 			return 0;
 		}
 
+		int iExtracted = 0;
+		bool bOverflow = false;
 		for (int i = 1; i < maxLength; i++)
 		{
 			if (szInput[i] == EOS)
 			{
 				strcopy(szInput, maxLength, szInput[i]);
-				return i - 1;
+				return iExtracted;
 			}
 			if (szInput[i] == ' ')
 			{
 				strcopy(szInput, maxLength, szInput[i + 1]);
-				return i - 1;
+				return iExtracted;
 			}
-			if (i > maxFlags)
+			if (iExtracted < maxFlags)
 			{
-				ThrowError("At most %d context flags are allowed! @ \"%s\"", maxFlags, szInput);
+				flags[iExtracted++] = szInput[i];
 			}
-			flags[i - 1] = szInput[i];
+			else if (!bOverflow)
+			{
+				pErrorTracker.Log("At most %d context flags are allowed! @ \"%s\"", maxFlags, szInput);
+				bOverflow = true;
+			}
 		}
+		return iExtracted;
 	}
 	return 0;
 }

@@ -466,6 +466,7 @@ enum struct CCoopSpawnSystemData
 	bool m_bOrdered;						// whether checkpoints are specified in order of progression
 	bool m_bRespawnOnLogicAutosave;			// use logic_autosave for survival respawns
 	bool m_bDefaultGameEquipment;			// allow equipping of game's default items
+	MapConfigErrorTracker m_ErrorTracker;	// tracks errors encountered while parsing config
 }
 
 CCoopSpawnSystemData g_pSpawnSystemData;
@@ -487,6 +488,7 @@ methodmap CCoopSpawnSystem
 		data.m_iSpawnAtCheckpoint = -1;
 		data.m_pDefaultEquipment.Clear();
 		data.m_bDefaultGameEquipment = false;
+		data.m_ErrorTracker.Clear();
 
 		CCoopSpawnEntry pEntry;
 		for (int i = 0; i < data.m_pCheckpointList.Length; i++)
@@ -496,7 +498,12 @@ methodmap CCoopSpawnSystem
 		}
 		data.m_pCheckpointList.Clear();
 	}
-		
+	
+	public static MapConfigErrorTracker GetErrorTracker()
+	{
+		return data.m_ErrorTracker;
+	}
+
 	public static void OnClientPutInServer(int client)
 	{
 		SDKHook(client, SDKHook_VPhysicsUpdatePost, Hook_CheckpointRadius);
@@ -596,6 +603,10 @@ methodmap CCoopSpawnSystem
 	{
 		bool bHasTrigger;
 		
+		if (pCheckpoint.m_pFollowEnt.IsValid())
+		{
+			hkUpdateOnRemove.HookEntity(Hook_Post, pCheckpoint.m_pFollowEnt.entindex, Hook_FollowEntityRemoved);
+		}
 		if (pCheckpoint.m_pTriggerEnt.IsValid())
 		{
 			TranslateCustomEntityOutput(pCheckpoint.m_pTriggerEnt, pCheckpoint.m_szOutputName, sizeof(pCheckpoint.m_szOutputName));
@@ -763,6 +774,7 @@ methodmap CCoopSpawnSystem
 
 					CCoopSpawnEntry pEntry;
 					pEntry.Initialize();
+					bool bValid = true;
 					
 					if (kv.GotoFirstSubKey(false))
 					{
@@ -779,63 +791,116 @@ methodmap CCoopSpawnSystem
 								}
 								else if (strcmp(szKey, "delay", false) == 0)
 								{
-									if (!StringToFloatEx(szValue, pEntry.m_flDelay))
-										ThrowError("Delay parameter should be a float");
+									float flDelay;
+									if (StringToFloatEx(szValue, flDelay))
+									{
+										pEntry.m_flDelay = flDelay;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Delay parameter should be a float", szSectionName);
+									}
 								}
 								else if (strcmp(szKey, "radius", false) == 0)
 								{
-									if (!StringToFloatEx(szValue, pEntry.m_flRadius))
-										ThrowError("Radius parameter should be a float");
-									if (pEntry.m_flRadius > 0.0)
-										pEntry.m_flRadius *= pEntry.m_flRadius;
+									float flRadius;
+									if (StringToFloatEx(szValue, flRadius))
+									{
+										pEntry.m_flRadius = (flRadius > 0.0) ? flRadius * flRadius : flRadius;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Radius parameter should be a float", szSectionName);
+										bValid = false;
+									}
 								}
-								else if (strcmp(szKey, "origin", false) == 0 && ExplodeString(szValue, " ", szVector, 3, MAX_FORMAT, false) == 3)
+								else if (strcmp(szKey, "origin", false) == 0)
 								{
-									if (!StringToFloatEx(szVector[0], pEntry.m_vecPosition[0]))
-										ThrowError("Origin x parameter should be a float");
-									if (!StringToFloatEx(szVector[1], pEntry.m_vecPosition[1]))
-										ThrowError("Origin y parameter should be a float");
-									if (!StringToFloatEx(szVector[2], pEntry.m_vecPosition[2]))
-										ThrowError("Origin z parameter should be a float");
-									pEntry.m_bHasPosition = true;
+									float vecOrigin[3];
+									if (ExplodeString(szValue, " ", szVector, 3, MAX_FORMAT, false) == 3
+										&& StringToFloatEx(szVector[0], vecOrigin[0])
+										&& StringToFloatEx(szVector[1], vecOrigin[1])
+										&& StringToFloatEx(szVector[2], vecOrigin[2]))
+									{
+										pEntry.m_vecPosition = vecOrigin;
+										pEntry.m_bHasPosition = true;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Origin parameter should be a 3D vector", szSectionName);
+										bValid = false;
+									}
 								}
-								else if (strcmp(szKey, "angles", false) == 0 && ExplodeString(szValue, " ", szVector, 3, MAX_FORMAT, false) == 3)
+								else if (strcmp(szKey, "angles", false) == 0)
 								{
-									if (!StringToFloatEx(szVector[0], pEntry.m_vecAngles[0]))
-										ThrowError("Angles x parameter should be a float");
-									if (!StringToFloatEx(szVector[1], pEntry.m_vecAngles[1]))
-										ThrowError("Angles y parameter should be a float");
-									if (!StringToFloatEx(szVector[2], pEntry.m_vecAngles[2]))
-										ThrowError("Angles z parameter should be a float");
-									pEntry.m_bHasAngles = true;
+									float vecAngles[3];
+									if (ExplodeString(szValue, " ", szVector, 3, MAX_FORMAT, false) == 3
+										&& StringToFloatEx(szVector[0], vecAngles[0])
+										&& StringToFloatEx(szVector[1], vecAngles[1])
+										&& StringToFloatEx(szVector[2], vecAngles[2]))
+									{
+										pEntry.m_vecAngles = vecAngles;
+										pEntry.m_bHasAngles = true;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Angles parameter should be a 3D vector", szSectionName);
+									}
 								}
 								else if (strcmp(szKey, "followid", false) == 0)
 								{
-									if (!(pEntry.m_pFollowEnt = CCoopSpawnSystem.FindEntity(szValue)).IsValid())
-										ThrowError("Couldn't find followid entity \"%s\"", szValue);
-									hkUpdateOnRemove.HookEntity(Hook_Post, pEntry.m_pFollowEnt.entindex, Hook_FollowEntityRemoved);
+									CBaseEntity pFollowEnt = CCoopSpawnSystem.FindEntity(szValue);
+									if (pFollowEnt.IsValid())
+									{
+										pEntry.m_pFollowEnt = pFollowEnt;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Couldn't find followid entity \"%s\"", szSectionName, szValue);
+										bValid = false;
+									}
 								}
 								else if (strcmp(szKey, "triggerid", false) == 0)	
 								{
-									if (!(pEntry.m_pTriggerEnt = CCoopSpawnSystem.FindEntity(szValue)).IsValid())
-										ThrowError("Couldn't find triggerid entity \"%s\"", szValue);
+									CBaseEntity pTriggerEnt = CCoopSpawnSystem.FindEntity(szValue);
+									if (pTriggerEnt.IsValid())
+									{
+										pEntry.m_pTriggerEnt = pTriggerEnt;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Couldn't find triggerid entity \"%s\"", szSectionName, szValue);
+										bValid = false;
+									}
 								}
 								else if (strcmp(szKey, "touchid", false) == 0)
 								{
-									if (!(pEntry.m_pTouchEnt = CCoopSpawnSystem.FindEntity(szValue)).IsValid())
-										ThrowError("Couldn't find touchid entity \"%s\"", szValue);
+									CBaseEntity pTouchEnt = CCoopSpawnSystem.FindEntity(szValue);
+									if (pTouchEnt.IsValid())
+									{
+										pEntry.m_pTouchEnt = pTouchEnt;
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Couldn't find touchid entity \"%s\"", szSectionName, szValue);
+										bValid = false;
+									}
 								}
-								else if (strcmp(szKey, "portal", false) == 0 && ExplodeString(szValue, " ", szVector, 3, MAX_FORMAT, false) == 3)
+								else if (strcmp(szKey, "portal", false) == 0)
 								{
 									CCoopPortal pPortal;
 									pPortal.Initialize();
-									if (!StringToFloatEx(szVector[0], pPortal.m_vecPosition[0]))
-										ThrowError("Portal x parameter should be a float");
-									if (!StringToFloatEx(szVector[1], pPortal.m_vecPosition[1]))
-										ThrowError("Portal y parameter should be a float");
-									if (!StringToFloatEx(szVector[2], pPortal.m_vecPosition[2]))
-										ThrowError("Portal z parameter should be a float");
-									pEntry.m_pPortalList.PushArray(pPortal);
+									if (ExplodeString(szValue, " ", szVector, 3, MAX_FORMAT, false) == 3
+										&& StringToFloatEx(szVector[0], pPortal.m_vecPosition[0])
+										&& StringToFloatEx(szVector[1], pPortal.m_vecPosition[1])
+										&& StringToFloatEx(szVector[2], pPortal.m_vecPosition[2]))
+									{
+										pEntry.m_pPortalList.PushArray(pPortal);
+									}
+									else
+									{
+										data.m_ErrorTracker.Log("Checkpoint \"%s\": Portal parameter should be a 3D vector", szSectionName);
+									}
 								}
 								else if (strcmp(szKey, "bringall", false) == 0)
 								{
@@ -855,15 +920,22 @@ methodmap CCoopSpawnSystem
 								}
 								else
 								{
-									ThrowError("Unknown checkpoint parameter type \"%s\"", szKey);
+									data.m_ErrorTracker.Log("Checkpoint \"%s\": Unknown checkpoint parameter type \"%s\"", szSectionName, szKey);
 								}
 							}
 						}
 						while (kv.GotoNextKey(false));
 						kv.GoBack();
 					}
-					LogDebug("Adding checkpoint \"%s\"", szSectionName);
-					CCoopSpawnSystem.AddCheckpoint(pEntry);
+					if (bValid)
+					{
+						LogDebug("Adding checkpoint \"%s\"", szSectionName);
+						CCoopSpawnSystem.AddCheckpoint(pEntry);
+					}
+					else
+					{
+						pEntry.Close();
+					}
 				}
 			}
 			while (kv.GotoNextKey(true));
@@ -927,13 +999,27 @@ methodmap CCoopSpawnSystem
 						kv.GetString(NULL_STRING, szValue, sizeof(szValue));
 						if (strcmp(szKey, "health", false) == 0)
 						{
-							if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iHealth))
-								ThrowError("Health parameter is not a integer");
+							int iHealth;
+							if (StringToIntEx(szValue, iHealth))
+							{
+								data.m_pDefaultEquipment.m_iHealth = iHealth;
+							}
+							else
+							{
+								data.m_ErrorTracker.Log("Health parameter is not a integer");
+							}
 						}
 						else if (strcmp(szKey, "armor", false) == 0)
 						{
-							if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iArmor))
-								ThrowError("Armor parameter is not a integer");
+							int iArmor;
+							if (StringToIntEx(szValue, iArmor))
+							{
+								data.m_pDefaultEquipment.m_iArmor = iArmor;
+							}
+							else
+							{
+								data.m_ErrorTracker.Log("Armor parameter is not a integer");
+							}
 						}
 						else if (strcmp(szKey, "item", false) == 0)
 						{
@@ -953,7 +1039,7 @@ methodmap CCoopSpawnSystem
 						}
 						else
 						{
-							ThrowError("Could not find equipment parameter type \"%s\"", szKey);
+							data.m_ErrorTracker.Log("Could not find equipment parameter type \"%s\"", szKey);
 						}
 					}
 					else
@@ -969,70 +1055,95 @@ methodmap CCoopSpawnSystem
 									if (kv.GetSectionName(szAmmoKey, sizeof(szAmmoKey)) && kv.GetDataType(NULL_STRING) != KvData_None)
 									{
 										kv.GetString(NULL_STRING, szAmmoValue, sizeof(szAmmoValue));
+										int iAmmo;
 										
 										if (strcmp(szAmmoKey, "9mm", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_9MM]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_9MM] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "357", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_357]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_357] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "bolts", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_BOLTS]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_BOLTS] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "shells", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_SHELLS]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_SHELLS] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "energy", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_ENERGY]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_ENERGY] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "mp5nade", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_MP5NADE]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_MP5NADE] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "rockets", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_ROCKETS]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_ROCKETS] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "nades", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_NADES]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_NADES] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "satchels", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_SATCHELS]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_SATCHELS] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "tripmines", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_TRIPMINES]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_TRIPMINES] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "hivegun", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_HIVEGUN]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_HIVEGUN] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else if (strcmp(szAmmoKey, "snarks", false) == 0)
 										{
-											if (!StringToIntEx(szValue, data.m_pDefaultEquipment.m_iAmmoCount[AMMO_SNARKS]))
-												ThrowError("Ammo parameter \"%s\" is not a integer", szAmmoKey);
+											if (StringToIntEx(szAmmoValue, iAmmo))
+												data.m_pDefaultEquipment.m_iAmmoCount[AMMO_SNARKS] = iAmmo;
+											else
+												data.m_ErrorTracker.Log("Ammo parameter \"%s\" is not a integer", szAmmoKey);
 										}
 										else
 										{
-											ThrowError("Could not find ammo parameter type \"%s\"", szAmmoKey);
+											data.m_ErrorTracker.Log("Could not find ammo parameter type \"%s\"", szAmmoKey);
 										}
 									}
 								}
