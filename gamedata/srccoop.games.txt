@@ -21,6 +21,11 @@
 				"windows"	"IEngineSoundServer003"
 				"linux"		"IEngineSoundServer003"
 			}
+			"IEngineTrace"
+			{
+				"windows"	"EngineTraceServer004"
+				"linux"		"EngineTraceServer004"
+			}
 			"IServerTools"
 			{
 				"windows"	"VSERVERTOOLS003"
@@ -590,6 +595,33 @@
 					{
 						"type"	"objectptr"
 						"flags"	"byref"
+					}
+				}
+			}
+			"IEngineTrace::TraceRay"
+			{
+				"offset"	"IEngineTrace::TraceRay"
+				"hooktype"	"raw"
+				"return"	"void"
+				"this"		"ignore"
+				"arguments"
+				{
+					"ray"
+					{
+						"type"	"objectptr"
+						"flags"	"byref"
+					}
+					"fMask"
+					{
+						"type"	"int"
+					}
+					"pTraceFilter"
+					{
+						"type"	"objectptr"
+					}
+					"pTrace"
+					{
+						"type"	"objectptr"
 					}
 				}
 			}
@@ -1589,6 +1621,11 @@
 				"windows"	"318"
 				"linux"		"319"
 			}
+			"IEngineTrace::TraceRay" // IEngineTrace::TraceRay(const Ray_t &ray, unsigned int fMask, ITraceFilter *pTraceFilter, trace_t *pTrace)
+			{
+				"windows"	"5"
+				"linux"		"5"
+			}
 		}
 	}
 
@@ -1600,6 +1637,11 @@
 			{
 				"windows"	"ServerGameDLL012"
 				"linux"		"ServerGameDLL012"
+			}
+			"IEngineTrace"
+			{
+				"windows"	"EngineTraceServer003"
+				"linux"		"EngineTraceServer003"
 			}
 		}
 
@@ -1989,6 +2031,11 @@
 			{
 				"windows"	"304"
 				"linux"		"305"
+			}
+			"IEngineTrace::TraceRay" // IEngineTrace::TraceRay(const Ray_t &ray, unsigned int fMask, ITraceFilter *pTraceFilter, trace_t *pTrace)
+			{
+				"windows"	"4"
+				"linux"		"4"
 			}
 		}
 	}

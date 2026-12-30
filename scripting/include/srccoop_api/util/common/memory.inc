@@ -48,6 +48,20 @@ stock Address operator-(int oper1, Address oper2)
 	return view_as<Address>(oper1) - oper2;
 }
 
+stock void LoadVec3FromAddress(Address addr, float vecBuffer[3])
+{
+	vecBuffer[0] = LoadFromAddress(addr + 0x0, NumberType_Int32);
+	vecBuffer[1] = LoadFromAddress(addr + 0x4, NumberType_Int32);
+	vecBuffer[2] = LoadFromAddress(addr + 0x8, NumberType_Int32);
+}
+
+stock void StoreVec3ToAddress(Address addr, const float vec[3])
+{
+	StoreToAddress(addr + 0x0, vec[0], NumberType_Int32);
+	StoreToAddress(addr + 0x4, vec[1], NumberType_Int32);
+	StoreToAddress(addr + 0x8, vec[2], NumberType_Int32);
+}
+
 stock bool GetBitFromInt(const int i, const int iBitIndex)
 {
 	if (iBitIndex < 0 || iBitIndex > 31)

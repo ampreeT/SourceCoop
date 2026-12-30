@@ -361,19 +361,6 @@ public Action BlackMesaFireBulletsTEHook(const char[] szTEName, const int[] iCli
 }
 
 //------------------------------------------------------
-// CNPC_XenTurret - npc_xenturret
-//------------------------------------------------------
-public void Hook_XenTurretSpawnPost(int iEntIndex)
-{
-	// Use our fixed model, which doesn't have the clientside particles which affected everyone's screens even when they shouldn't.
-	static char szNewModel[] = "models/props_xen/xen_turret_mpfix.mdl";
-	if (PrecacheModel(szNewModel))
-	{
-		SetEntityModel(iEntIndex, szNewModel);
-	}
-}
-
-//------------------------------------------------------
 // CMiscMarionettist - misc_marionettist
 // Prevent a crash due to reactivation before finishing or when used by multiple players at once
 //------------------------------------------------------
