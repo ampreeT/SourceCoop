@@ -78,7 +78,7 @@ DynamicHook hkRestoreWorld;
 DynamicHook hkRespawnPlayers;
 #endif
 
-#if defined ENTPATCH_NPC_RUNTASK
+#if defined ENTPATCH_NPC_RUNTASK || defined ENTPATCH_BM_XENTURRET
 DynamicHook hkBaseNpcRunTask;
 #endif
 
@@ -90,8 +90,8 @@ DynamicHook hkIsPlayerAlly;
 DynamicHook hkIsNavigationUrgent;
 #endif
 
-#if defined ENTPATCH_SNIPER
-DynamicHook hkProtoSniperSelectSchedule;
+#if defined ENTPATCH_SNIPER || defined ENTPATCH_BM_XENTURRET
+DynamicHook hkBaseNpcSelectSchedule;
 #endif
 
 #if defined ENTPATCH_NPC_DIALOGUE
@@ -106,6 +106,10 @@ DynamicHook hkOnTryPickUp;
 
 #if defined ENTPATCH_BM_ICHTHYOSAUR
 DynamicHook hkIchthyosaurIdleSound;
+#endif
+
+#if defined ENTPATCH_BM_XENTURRET
+DynamicHook hkEngineTraceRay;
 #endif
 
 #if defined ENTPATCH_FUNC_TRACKAUTOCHANGE || defined ENTPATCH_FUNC_TRACKTRAIN

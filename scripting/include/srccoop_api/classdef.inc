@@ -58,6 +58,7 @@
 #include <srccoop_api/classdef/common/CSceneEntity.inc>
 #include <srccoop_api/classdef/common/CSniperTarget.inc>
 #include <srccoop_api/classdef/common/CSoundEnt.inc>
+#include <srccoop_api/classdef/common/CSoundPatch.inc>
 #include <srccoop_api/classdef/common/CSprite.inc>
 #include <srccoop_api/classdef/common/CSpriteOriented.inc>
 #include <srccoop_api/classdef/common/CTakeDamageInfo.inc>
@@ -68,9 +69,11 @@
 #include <srccoop_api/classdef/common/CUtlVector.inc>
 #include <srccoop_api/classdef/common/CVEngineServer.inc>
 #include <srccoop_api/classdef/common/CWorld.inc>
+#include <srccoop_api/classdef/common/IEngineTrace.inc>
 #include <srccoop_api/classdef/common/IServerGameClients.inc>
 #include <srccoop_api/classdef/common/IServerGameDLL.inc>
 #include <srccoop_api/classdef/common/IServerTools.inc>
+#include <srccoop_api/classdef/common/Ray_t.inc>
 #include <srccoop_api/classdef/common/Task_t.inc>
 
 #if defined SRCCOOP_BLACKMESA
@@ -84,6 +87,7 @@
 #include <srccoop_api/classdef/bms/CEnvBeamTeam.inc>
 #include <srccoop_api/classdef/bms/CItem_HealthKit.inc>
 #include <srccoop_api/classdef/bms/CNewLightPoint.inc>
+#include <srccoop_api/classdef/bms/CNPC_XenTurret.inc>
 #include <srccoop_api/classdef/bms/CParamsManager.inc>
 #include <srccoop_api/classdef/bms/CPropChargerBase.inc>
 #include <srccoop_api/classdef/bms/CSpriteTeam.inc>
@@ -115,6 +119,7 @@ stock void InitClassdef(const GameData hGameConfig)
 	// CNPC_Barnacle.InitClassdef(hGameConfig);
 	CBaseTrigger.InitClassdef(hGameConfig);
 	CEntityFactoryDictionary.InitClassdef(hGameConfig);
+	IEngineTrace.InitClassdef(hGameConfig);
 
 	// Always last.
 	CGlobalVars.InitClassdef(hGameConfig);

@@ -6,6 +6,7 @@ static Handle g_pGetSoundInterests;
 static Handle g_pHearingSensitivity;
 static Handle g_pUpdateEnemyMemory;
 static Handle g_pShouldPlayerAvoid;
+static Handle g_pRunTask;
 
 enum CAI_BaseNPC_SpawnFlags
 {
@@ -109,6 +110,16 @@ methodmap CAI_BaseNPC < CBaseCombatCharacter
 		{
 			PrepSDKCall_SetReturnInfo(SDKType_Bool, SDKPass_Plain);
 			if (!(g_pShouldPlayerAvoid = EndPrepSDKCall())) SetFailState("Could not prep SDK call %s", szShouldPlayerAvoid);
+		}
+
+		char szRunTask[] = "CAI_BaseNPC::RunTask";
+		StartPrepSDKCall(SDKCall_Entity);
+		if (!PrepSDKCall_SetFromConf(hGameConfig, SDKConf_Virtual, szRunTask))
+			LogMessage("Could not obtain gamedata offset %s", szRunTask);
+		else
+		{
+			PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
+			if (!(g_pRunTask = EndPrepSDKCall())) SetFailState("Could not prep SDK call %s", szRunTask);
 		}
 	}
 	public CAI_BaseNPC(const int iEntIndex = -1)
@@ -325,6 +336,10 @@ methodmap CAI_BaseNPC < CBaseCombatCharacter
 	public bool ShouldPlayerAvoid()
 	{
 		return SDKCall(g_pShouldPlayerAvoid, this);
+	}
+	public void RunTask(const Task_t pTask)
+	{
+		SDKCall(g_pRunTask, this, pTask.GetAddress());
 	}
 	public bool GetPerformAvoidance()
 	{

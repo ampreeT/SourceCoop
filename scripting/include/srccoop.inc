@@ -170,6 +170,9 @@
 #include <srccoop/entitypatch>
 #if defined SRCCOOP_BLACKMESA
 #include <srccoop/bms/entitypatch>
+#if defined ENTPATCH_BM_XENTURRET
+#include <srccoop/bms/entity/CNPC_XenTurret>
+#endif
 #include <srccoop/bms/deathnotice>
 #elseif defined SRCCOOP_HL2DM
 #include <srccoop/hl2dm/deathnotice>

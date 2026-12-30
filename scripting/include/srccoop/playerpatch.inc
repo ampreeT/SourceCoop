@@ -1103,6 +1103,10 @@ static void ClearNpcMemoryForPlayer(const CBasePlayer pPlayer)
 			{	
 				continue; // always expects to have an enemy
 			}
+			if (strcmp(szClassname, "npc_xenturret") == 0)
+			{
+				continue; // InputForgetEntity resets m_IdealNPCState and interrupts active attack schedules
+			}
 			if (strcmp(szClassname, "npc_human_security") == 0)
 			{
 				if (pNPC.GetEnemy() == pPlayer)

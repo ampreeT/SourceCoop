@@ -55,8 +55,8 @@ void LoadGameData()
 	LoadDHookDetour(pGameConfig, hkExpresserHostDoModifyOrAppendCriteria, "CAI_ExpresserHost_NPC_DoModifyOrAppendCriteria", _, Hook_ExpresserHost_DoModifyOrAppendCriteriaPost);
 	#endif
 
-	#if defined ENTPATCH_SNIPER
-	LoadDHookVirtual(pGameConfig, hkProtoSniperSelectSchedule, "CProtoSniper::SelectSchedule");
+	#if defined ENTPATCH_SNIPER || defined ENTPATCH_BM_XENTURRET
+	LoadDHookVirtual(pGameConfig, hkBaseNpcSelectSchedule, "CProtoSniper::SelectSchedule");
 	#endif
 
 	#if defined GAMEPATCH_ALLOW_FLASHLIGHT
@@ -83,11 +83,15 @@ void LoadGameData()
 	LoadDHookVirtual(pGameConfig, hkIchthyosaurIdleSound, "CNPC_Ichthyosaur::IdleSound");
 	#endif
 
+	#if defined ENTPATCH_BM_XENTURRET
+	LoadDHookVirtual(pGameConfig, hkEngineTraceRay, "IEngineTrace::TraceRay");
+	#endif
+
 	#if defined ENTPATCH_FUNC_TRACKAUTOCHANGE || defined ENTPATCH_FUNC_TRACKTRAIN
 	LoadDHookVirtual(pGameConfig, hkBlocked, "CBaseEntity::Blocked");
 	#endif
 	
-	#if defined ENTPATCH_NPC_RUNTASK
+	#if defined ENTPATCH_NPC_RUNTASK || defined ENTPATCH_BM_XENTURRET
 	LoadDHookVirtual(pGameConfig, hkBaseNpcRunTask, "CAI_BaseNPC::RunTask");
 	#endif
 	
@@ -638,7 +642,7 @@ public void OnEntityCreated(int iEntIndex, const char[] szClassname)
 		#if defined ENTPATCH_SNIPER
 		if (strcmp(szClassname, "npc_sniper", false) == 0 || strcmp(szClassname, "proto_sniper", false) == 0)
 		{
-			DHookEntity(hkProtoSniperSelectSchedule, false, iEntIndex, _, Hook_ProtoSniperSelectSchedule);
+			DHookEntity(hkBaseNpcSelectSchedule, false, iEntIndex, _, Hook_ProtoSniperSelectSchedule);
 			return;
 		}
 		#endif
@@ -679,6 +683,11 @@ public void OnEntityCreated(int iEntIndex, const char[] szClassname)
 		if (strcmp(szClassname, "npc_xenturret") == 0)
 		{
 			SDKHook(iEntIndex, SDKHook_SpawnPost, Hook_XenTurretSpawnPost);
+			DHookEntity(hkBaseNpcSelectSchedule, true, iEntIndex, _, Hook_XenTurretSelectSchedulePost);
+			DHookEntity(hkBaseNpcRunTask, false, iEntIndex, _, Hook_XenTurretRunTask);
+			DHookEntity(hkBaseNpcRunTask, true, iEntIndex, _, Hook_XenTurretRunTaskPost);
+			DHookEntity(hkEvent_Killed, true, iEntIndex, _, Hook_XenTurretEventKilledPost);
+			DHookEntity(hkUpdateOnRemove, false, iEntIndex, _, Hook_XenTurretUpdateOnRemove);
 			return;
 		}
 		#endif

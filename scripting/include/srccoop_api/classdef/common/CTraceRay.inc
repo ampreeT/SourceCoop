@@ -20,6 +20,10 @@ methodmap CTraceRay < Handle
 	{
 		return CBaseEntity(TR_GetEntityIndex(this));
 	}
+	public void GetEndPosition(float vec3Buffer[3])
+	{
+		TR_GetEndPosition(vec3Buffer, this);
+	}
 }
 
 stock bool TraceEntityFilter_IgnoreData(int iEntIndex, int iMask, any pData)
